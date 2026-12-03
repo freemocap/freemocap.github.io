@@ -27,10 +27,10 @@ Normal Markdown works: **bold**, *italics*, [links](https://freemocap.org), and 
 - another thing
 
 {/*
-- IMAGE
+- IMAGE    
   ![alt text photo description](./photo.jpg)    
 	
-- VIDEO
+- VIDEO    
   YouTube video embed link, e.g. youtube.com/embed/VIDEO_ID:
 
   <iframe width="100%" height="400" src="https://www.youtube.com/embed/VIDEO_ID" title="Video title" allowFullScreen></iframe>
