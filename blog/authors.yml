@@ -1,0 +1,14 @@
+# Blog authors. A post names its authors by the key on the left, e.g.
+#   authors: [paul, skelly]
+# Optional fields per author: title, url, image_url, socials.
+paul:
+  name: Paul
+
+jon:
+  name: Jon
+
+aaron:
+  name: Aaron
+
+skelly:
+  name: Skelly
