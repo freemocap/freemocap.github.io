@@ -109,6 +109,9 @@ module.exports = [
   // redirect rules in the V1 redirection-rules.xml, so they are still reachable.
   { from: [v1('Starter'), v1('Overview'), v1('Reference'), v1('How-to'), v1('Templates'), v1('Tutorial'), v1('Section-Starting-Page')], to: '/' },
 
+  // Convenience short URL for the Validation & publications page.
+  { from: '/validation', to: '/about/validation' },
+
   // The About section briefly lived at /community/ during V2 development.
   // SkellyCam's fetched docs still link to /community/roadmap (its docs are
   // a separate repo; see the site-absolute-links note in README.md), and the

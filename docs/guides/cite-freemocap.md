@@ -4,6 +4,8 @@ type: how-to
 sidebar_position: 15
 provenance: ai-generated
 history:
+  - date: "2026-12-17"
+    against: "Added published Northeastern repository URL for Cherian (2026) dissertation and linked /about/validation."
   - date: "2026-10-14"
     against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): CITATION.cff (author order Matthis, Queen, Cherian, Wirth, Idehen; concept DOI 10.5281/zenodo.7233713); Zenodo API for the concept record (latest archived version v2.0.0-alpha.22, 2026-08-27, same author order); menu-builder.ts (Help > About FreeMoCap). Old notes about the v1.0.0-rc-only record and the placeholder CITATION.cff DOI removed as no longer true. Thesis citation unchanged."
   - date: "2026-08-25"
@@ -44,18 +46,23 @@ its own DOI on its Zenodo page.
 ## Citing the validation study
 
 ```bibtex
-@phdthesis{cherian2026freemocap,
-  author = {Cherian, Aaron},
-  title  = {Open-Source Development and Validation of a Low-Cost Markerless System for Quantitative Motion Analysis},
-  school = {Northeastern University, Department of Bioengineering},
-  year   = {2026}
+@phdthesis{cherian2026validation,
+  author  = {Cherian, Aaron T.},
+  title   = {Open-source development and validation of a low-cost markerless system for quantitative motion analysis},
+  school  = {Northeastern University},
+  address = {Boston, MA},
+  year    = {2026},
+  month   = may,
+  type    = {{PhD} dissertation},
+  url     = {https://repository.library.northeastern.edu/files/neu:ms425z58z}
 }
 ```
 
-Citation link pending publication in Northeastern's institutional repository. If your work depends
+Available in [Northeastern University's institutional repository](https://repository.library.northeastern.edu/files/neu:ms425z58z). If your work depends
 on both, cite the software alongside it.
 
 ## Next steps
 
+- [Validation](/about/validation)
 - [Accuracy, validity, and limits](/concepts/accuracy-and-limits)
 - [About](/about/)

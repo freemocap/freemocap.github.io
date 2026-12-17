@@ -4,6 +4,8 @@ type: explanation
 sidebar_position: 11
 provenance: ai-generated
 history:
+  - date: "2026-12-17"
+    against: "Linked Cherian (2026) dissertation repository URL and cross-linked the new /about/validation hub."
   - date: "2026-08-26"
     against: "current polyrepo code: freemocap v2.0.0-alpha.21 detector defaults (camera_node_config.py sets detector_type='rtmpose'; backend-mocap.mdx states RTMPose is the default skeleton detector for realtime and posthoc) and skellytracker's built-in detector registry (mediapipe, rtmpose, yolox, aruco, charuco; no ViTPose anywhere in the clone); link targets (choose-a-tracker, capture-environment, glossary, data-model, cite-freemocap) all resolve. Dissertation-sourced numbers (Qualisys reference, ICC values, mm/degree errors, ViTPose scaling bias, 30 Hz collection, DeepLabCut case, CTSIB-M first) are not verifiable locally and were left as written"
   - date: "2026-08-20"
@@ -143,10 +145,10 @@ as where to go to understand exactly what numbers you're getting back.
 ---
 
 <!-- vale Google.WordListCase = NO -->
-Source: Cherian, A. *Open-source development and validation of a
-low-cost markerless system for quantitative motion analysis.* PhD
+Source: Cherian, A. T. [*Open-source development and validation of a
+low-cost markerless system for quantitative motion analysis.*](https://repository.library.northeastern.edu/files/neu:ms425z58z) PhD
 <!-- vale Google.WordListCase = YES -->
 dissertation, Northeastern University, Department of Bioengineering,
-2026. Citation link pending publication in Northeastern University's
-institutional repository; see [cite FreeMoCap](/guides/cite-freemocap)
-for the software citation in the meantime.
+2026. For the full list of validation studies, publications using
+FreeMoCap, code/data links, and BibTeX exports, see [Validation](/about/validation)
+and [cite FreeMoCap](/guides/cite-freemocap).

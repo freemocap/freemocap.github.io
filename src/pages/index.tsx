@@ -215,7 +215,7 @@ export default function Home() {
                 to: '/tutorials/calibrate',
                 blurb: 'Print a ChArUco board and record it so FreeMoCap can place your cameras in space.',
                 info: [
-                  'Preparing the ChArUco board (5x3 vs. 7x5)',
+                  'Print a ChArUco board',
                   'Setting up and angling your cameras',
                   'Recording calibration videos',
                   'Processing the calibration',
@@ -633,8 +633,9 @@ export default function Home() {
             {
               title: 'Cite and read',
               links: [
+                { label: 'Validation', href: '/about/validation' },
                 { label: 'Cite FreeMoCap', href: '/guides/cite-freemocap' },
-                { label: 'Zenodo record', href: 'https://doi.org/10.5281/zenodo.7233714' },
+                { label: 'Zenodo record', href: 'https://doi.org/10.5281/zenodo.7233713' },
                 { label: 'Accuracy and limits', href: '/concepts/accuracy-and-limits' },
               ],
             },

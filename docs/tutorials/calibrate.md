@@ -4,6 +4,8 @@ type: tutorial
 provenance: ai-generated
 reviewed: 2026-08-19
 history:
+  - date: "2026-12-17"
+    against: "Removed 7x5 board download and parenthetical square-count explanation from 5x3 board heading."
   - date: "2026-10-14"
     against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): freemocap-ui calibration-module.tsx (Calibrate dropdown: Record and Calibrate, Import Calibration videos, Import .toml file; Stop Recording & Calibrate; Calibrated state), calibration-settings.tsx (5 x 3 / 7 x 5 presets, Square length mm, Align to initial Charuco ground plane), calibration-slice.ts (default 5x3, 54 mm), calibration_task_config.py (Anipose default solver), shared/charuco (7x5 board image), ProcessMocapPanel.tsx and mocap-setup-modal.tsx (Continue to Mocap Setup, Process Mocap). Rewritten; not checked against a real calibration."
   - date: "2026-08-26"
@@ -21,8 +23,7 @@ A single camera doesn't need calibration.
 
 ## 1. Print a ChArUco board
 
-FreeMoCap works with two boards. Use the **5x3** board unless you have a reason not to. Its
-squares print larger, so cameras can see it from farther away.
+Download and print the **5x3** ChArUco board:
 
 <!-- vale Google.Colons = NO -->
 <!-- Raw HTML table below, not prose: "Download:<br/>PNG" reads as a
@@ -30,8 +31,7 @@ squares print larger, so cameras can see it from farther away.
      it's a file-format label (PNG), not a sentence continuation. -->
 <table>
     <tr>
-        <th>5x3 board (5 squares wide, 3 tall)</th>
-        <th>7x5 board (7 squares wide, 5 tall)</th>
+        <th>5x3 board</th>
     </tr>
     <tr>
         <td align="center">
@@ -40,13 +40,6 @@ squares print larger, so cameras can see it from farther away.
             <b>Download:</b><br/>
             <a href="https://github.com/freemocap/freemocap/blob/d82c830b45ba894d8ae7683b1c9cb2fc22d9ae9f/freemocap/assets/charuco/charuco_board_5x3.png">PNG</a> |
             <a href="https://github.com/freemocap/freemocap/blob/b0a0531f159369d39f02405a52020d482b8a2444/freemocap/assets/charuco/charuco_board_5x3.svg">SVG</a>
-        </td>
-        <td align="center">
-            <img src="/img/v1/charuco_board_7x5.png" alt="7x5 ChArUco board" width="300"/>
-            <br/>
-            <b>Download:</b><br/>
-            <a href="https://github.com/freemocap/freemocap/blob/main/shared/charuco/charuco_board_image.png">PNG</a> |
-            <a href="https://github.com/freemocap/freemocap/blob/main/shared/charuco/charuco_board_image.svg">SVG</a>
         </td>
     </tr>
 </table>
@@ -71,7 +64,7 @@ Click **Connect Cameras**.
 
 In the **Calibration** panel, open the board settings and set:
 
-- The board preset: **5 x 3** or **7 x 5**, to match your printout.
+- The board preset: **5 x 3** (the default, matching your printout).
 - The square length: the size you measured, in millimeters.
 
 To have FreeMoCap use the board to set which way is up and where the floor is, turn on

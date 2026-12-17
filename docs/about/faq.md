@@ -27,7 +27,7 @@ For more information on free software, see this article from the GNU Operating S
 And this classic essay - [Why Open Source Misses the Point of Free Software](https://www.gnu.org/philosophy/open-source-misses-the-point.en.html)
 
 FreeMoCap is funded through external grants, and donations from users like you. If you would like to donate to FreeMoCap,
-please visit our [donations page](https://freemocap.org/about-us.html#donate).
+please visit our [funding portal](https://fund.freemocap.org/).
 
 ## What license does FreeMoCap use?
 FreeMoCap is licensed with the [GNU Affero General Public License (v3)](https://www.gnu.org/licenses/agpl-3.0.en.html), the most aggressively open source license available. 
@@ -42,7 +42,7 @@ For contributions related to code or documentation, see our [contributing page](
 
 We also greatly appreciate anyone who helps answer questions on our [Discord](https://discord.gg/nxv5dNTfKT).
 
-We also greatly appreciate financial contributions of any size, although the software is entirely free, now and permanently. You can donate through various platforms on our [donations page](https://freemocap.org/about-us.html#donate).
+We also greatly appreciate financial contributions of any size, although the software is entirely free, now and permanently. You can donate directly or through other platforms on our [funding portal](https://fund.freemocap.org/).
 
 ## Does FreeMoCap work in realtime?
 

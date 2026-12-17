@@ -5,6 +5,8 @@ sidebar_position: 4
 provenance: ai-generated
 draft: false
 history:
+  - date: "2026-12-17"
+    against: "Added FreeMoCap one-page cheatsheet (static/img/freemocap-cheatsheet.png) as a visual pipeline reference."
   - date: "2026-08-26"
     against: "polyrepo-clones pulled 2026-08-26: freemocap-docs architecture docs (intro.mdx, overview.mdx, backend-overview.mdx, backend-pipeline-architecture.mdx, backend-calibration.mdx, backend-mocap.mdx, tracking-integration.mdx) and guides/posthoc-mocap.mdx inside polyrepo-clones/freemocap, confirming the four-stage description (ChArUco calibration solving intrinsics/extrinsics, synchronized multi-camera recording via SkellyCam, per-camera 2D pose estimation via SkellyTracker, DLT triangulation into 3D); verified all six linked /concepts/ targets exist on this site; the three-design-requirements framing is attributed to the Cherian dissertation, which is not cloned locally, so that framing was left as written"
   - date: "2026-08-20"
@@ -39,6 +41,12 @@ shaped by what needs to stay visible and what might get occluded. From there:
 Calibration and recording can happen in either order in practice. What matters is that
 both are done before pose estimation and reconstruction, since reconstruction needs
 both the camera geometry and the per-camera 2D detections to solve for a 3D point.
+
+### Visual overview (cheatsheet)
+
+Click to zoom, or <a href="/img/freemocap-cheatsheet.png" download="freemocap-cheatsheet.png">download the full-resolution PNG</a>.
+
+![Skelly's Guide to FreeMoCap cheatsheet](/img/freemocap-cheatsheet.png)
 
 ## Three design requirements
 

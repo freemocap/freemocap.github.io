@@ -5,6 +5,8 @@ sidebar_position: 1
 provenance: ai-generated
 draft: false
 history:
+  - date: "2026-12-17"
+    against: "Added FreeMoCap one-page cheatsheet (static/img/freemocap-cheatsheet.png) copied from freemocap.org."
   - date: "2026-10-14"
     against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): rewritten to drop the pip route; link targets unchanged."
   - date: "2026-08-25"
@@ -28,3 +30,9 @@ nothing installed to a skeleton moving on your screen.
 Stuck? See [fix an installation problem](/guides/installation-troubleshooting) or
 [fix a calibration problem](/guides/calibration-troubleshooting), or ask in `#help-requests` on
 [Discord](https://discord.gg/XpRQJnqZxf).
+
+## Cheatsheet
+
+Want a one-page overview of the full FreeMoCap workflow (cameras, calibration, 2D tracking, and 3D reconstruction)? Click the image to zoom, or <a href="/img/freemocap-cheatsheet.png" download="freemocap-cheatsheet.png">download the cheatsheet (PNG)</a>.
+
+![Skelly's Guide to FreeMoCap cheatsheet](/img/freemocap-cheatsheet.png)

@@ -165,6 +165,7 @@ export const aboutSection: Section = {
   hubPath: '/about/',
   pages: [
     { to: '/about/about-us', label: 'About FreeMoCap' },
+    { to: '/about/validation', label: 'Validation' },
     // /concepts/ is still its own unversioned Docusaurus instance (see
     // docusaurus.config.ts), it just isn't its own top-level navbar
     // dropdown anymore. "Key Concepts" here is the doorway into it.

@@ -3,6 +3,8 @@ title: Fix a calibration problem
 type: how-to
 provenance: ai-generated
 history:
+  - date: "2026-12-17"
+    against: "Updated board layout note after removing the 7x5 board download from docs/tutorials/calibrate.md."
   - date: "2026-10-14"
     against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): bundle_adjust.py and freemocap_anipose.py error messages, calibration-settings.tsx presets. Error section rewritten to current messages only; v1 traceback and programmatic board definition removed; tips unchanged."
   - date: "2026-08-25"
@@ -54,6 +56,6 @@ views of the board with at least one other camera, so all the cameras link up in
 
 ## Board layout
 
-FreeMoCap only detects its own ChArUco boards: the 5x3 and 7x5 boards from
+FreeMoCap only detects its own ChArUco board from
 [calibrate your cameras](/tutorials/calibrate). Make sure the board preset and square length in
 the calibration settings match your printed board.
