@@ -3,6 +3,8 @@ title: Fix a calibration problem
 type: how-to
 provenance: ai-generated
 history:
+  - date: "2026-12-19"
+    against: "Unified Discord invite URL to canonical https://discord.gg/SgdnzbHDTG."
   - date: "2026-12-17"
     against: "Updated board layout note after removing the 7x5 board download from docs/tutorials/calibrate.md."
   - date: "2026-10-14"
@@ -15,7 +17,7 @@ history:
 
 Camera calibration is a smooth process once you get the hang of it, but it can take some trial and error to get your set up right. The following tips help smooth out the road bumps, and at the bottom is a list of common error messages you may see in the logging console, along with common solutions. 
 
-If this guide isn't enough to get you calibrating your cameras successfully, reach out on [Discord](https://discord.gg/j76UGWfEeA) to ask for more help.
+If this guide isn't enough to get you calibrating your cameras successfully, reach out on [Discord](https://discord.gg/SgdnzbHDTG) to ask for more help.
 
 ## ChArUco board size
 Using a bigger ChArUco board can make it easier for your cameras to detect the board, especially in difficult lighting. Printing the board on a standard sheet of printer paper can work, but often bigger is better. Larger ChArUco boards can be printed directly on large poster board, or made by pasting together smaller partial printouts into a complete board.

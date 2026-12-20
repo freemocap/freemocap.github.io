@@ -3,6 +3,8 @@ title: Frequently asked questions
 type: explanation
 provenance: ai-generated
 history:
+  - date: "2026-12-19"
+    against: "Unified Discord invite URL to canonical https://discord.gg/SgdnzbHDTG."
   - date: "2026-10-14"
     against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): realtime pipeline and tour text in en-english.json. Shortened the realtime answer to plain English; donation and Discord links checked live. Rest unchanged."
   - date: "2026-08-25"
@@ -40,7 +42,7 @@ We accept contributions of all kinds and sizes.
 
 For contributions related to code or documentation, see our [contributing page](/build/contributing).
 
-We also greatly appreciate anyone who helps answer questions on our [Discord](https://discord.gg/nxv5dNTfKT).
+We also greatly appreciate anyone who helps answer questions on our [Discord](https://discord.gg/SgdnzbHDTG).
 
 We also greatly appreciate financial contributions of any size, although the software is entirely free, now and permanently. You can donate directly or through other platforms on our [funding portal](https://fund.freemocap.org/).
 

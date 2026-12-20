@@ -28,7 +28,7 @@ function GitHubIcon() {
 }
 
 const socials = [
-  { label: 'Discord', href: 'https://discord.gg/XpRQJnqZxf', Icon: DiscordIcon },
+  { label: 'Discord', href: 'https://discord.gg/SgdnzbHDTG', Icon: DiscordIcon },
   { label: 'YouTube', href: 'https://youtube.com/@freemocap', Icon: YouTubeIcon },
   { label: 'GitHub', href: 'https://github.com/freemocap', Icon: GitHubIcon },
 ];

@@ -4,6 +4,8 @@ type: explanation
 provenance: ai-generated
 reviewed: 2026-08-19
 history:
+  - date: "2026-12-19"
+    against: "Unified Discord invite URL to canonical https://discord.gg/SgdnzbHDTG."
   - date: "2026-10-14"
     against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): ImportVideosModal.tsx (sync on import, so imported videos no longer need to be pre-synchronized). Replaced a v1-style video tag that can't play a YouTube URL with a link (video confirmed via YouTube oEmbed). Rest unchanged."
   - date: "2026-08-25"
@@ -47,6 +49,6 @@ FreeMoCap features a complete GUI-based interface that can create high-quality k
 
 ## Community involvement and support
 
-FreeMoCap has a vibrant and growing community of users and developers, including research and clinical scientists, 3D animators, video game designers, and open source software developers. Most of the community is centered around a [Discord server](https://discord.gg/nxv5dNTfKT).
+FreeMoCap has a vibrant and growing community of users and developers, including research and clinical scientists, 3D animators, video game designers, and open source software developers. Most of the community is centered around a [Discord server](https://discord.gg/SgdnzbHDTG).
 
 Here, people can ask questions and receive support from the developers and other members of the community. Feature requests and bug reports should be submitted to the GitHub issues space.

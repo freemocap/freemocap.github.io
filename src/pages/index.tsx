@@ -642,7 +642,7 @@ export default function Home() {
             {
               title: 'Community',
               links: [
-                { label: 'Discord', href: 'https://discord.gg/XpRQJnqZxf' },
+                { label: 'Discord', href: 'https://discord.gg/SgdnzbHDTG' },
                 { label: 'YouTube', href: 'https://youtube.com/@freemocap' },
                 { label: 'freemocap.org', href: 'https://freemocap.org' },
               ],

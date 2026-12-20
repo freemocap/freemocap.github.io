@@ -5,6 +5,8 @@ sidebar_position: 1
 provenance: ai-generated
 draft: false
 history:
+  - date: "2026-12-19"
+    against: "Unified Discord invite URL to canonical https://discord.gg/SgdnzbHDTG."
   - date: "2026-12-17"
     against: "Added FreeMoCap one-page cheatsheet (static/img/freemocap-cheatsheet.png) copied from freemocap.org."
   - date: "2026-10-14"
@@ -29,7 +31,7 @@ nothing installed to a skeleton moving on your screen.
 
 Stuck? See [fix an installation problem](/guides/installation-troubleshooting) or
 [fix a calibration problem](/guides/calibration-troubleshooting), or ask in `#help-requests` on
-[Discord](https://discord.gg/XpRQJnqZxf).
+[Discord](https://discord.gg/SgdnzbHDTG).
 
 ## Cheatsheet
 

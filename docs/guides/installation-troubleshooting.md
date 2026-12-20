@@ -3,6 +3,8 @@ title: Fix an installation problem
 type: how-to
 provenance: ai-generated
 history:
+  - date: "2026-12-19"
+    against: "Unified Discord invite URL to canonical https://discord.gg/SgdnzbHDTG."
   - date: "2026-10-14"
     against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): release assets and freemocap.org/download; freemocap-ui python-server startup; skellylogs default_paths (log folder). Rewritten for the desktop installer; pip/Qt entries removed as v1-only."
   - date: "2026-08-25"
@@ -14,7 +16,7 @@ history:
 # Fix an installation problem
 
 If FreeMoCap won't install or open, try these in order. If nothing works, ask in
-`#help-requests` on [Discord](https://discord.gg/XpRQJnqZxf) or
+`#help-requests` on [Discord](https://discord.gg/SgdnzbHDTG) or
 [report a bug](/guides/report-a-bug).
 
 ## Get the latest version
