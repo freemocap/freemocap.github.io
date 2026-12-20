@@ -5,6 +5,8 @@ sidebar_position: 11
 provenance: ai-generated
 inFlux: "Building and packaging section for FreeMoCap core is a work in progress for version alpha. It's expected to stabilize by beta."
 history:
+  - date: "2026-12-19"
+    against: "freemocap development/paul/qa (32b2bb96): updated release version examples to v2.0.0-alpha.26, documented macOS Intel x64 installer target alongside Apple Silicon arm64, added Node 22.12+ and @freemocap/client build notes, and aligned CI workflow details."
   - date: "2026-10-14"
     against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): build-installers-pyinstaller.yml (release renaming, server zips, all CUDA builds to R2 since #880), freemocap.spec (FREEMOCAP_BUILD_VARIANT default cuda), test.yml (pull requests to main and development), skellytracker model_registry.py and mediapipe_model_manager.py cache dirs, 41 locale files, alpha.25 GitHub release assets. Updated version examples, installer naming and CUDA hosting; rest unchanged."
   - date: "2026-08-26"
@@ -23,8 +25,8 @@ package (its `pyproject.toml` defines a `freemocap` console script and
 are these installers:
 
 ```
-freemocap_<version>_<label>.<ext>   e.g. freemocap_2.0.0-alpha.25_windows-x64-cpu.exe
-│   (NSIS .exe on Windows; .dmg and .zip on Apple Silicon macOS,
+freemocap_<version>_<label>.<ext>   e.g. freemocap_2.0.0-alpha.26_windows-x64-cpu.exe
+│   (NSIS .exe on Windows; .dmg and .zip on macOS Apple Silicon and Intel x64;
 │    .AppImage and .deb on Linux)
 ├── FreeMoCap(.exe)     Electron launcher
 └── resources/
@@ -69,18 +71,21 @@ archive.
 
 ## Electron Builder for the frontend
 
-The React frontend is packaged with `electron-builder`
+The React frontend requires Node.js 22.12+ and is packaged with `electron-builder`
 (`freemocap-ui/electron-builder.json`):
 
 ```bash
 cd freemocap-ui
 
+npm install       # installs dependencies and builds packages/freemocap-client
 npm run dev       # development: Vite + Electron together
 npm run build     # production build
 npm run preview   # preview the production build
 ```
 
-Key packaged dependencies: react 19, Redux Toolkit, Three.js (via
+Running `npm install` also builds the local `@freemocap/client` package (`packages/freemocap-client`); `npm run dev`, `npm run build`, and `npm test` rebuild it automatically when its sources change.
+
+Key packaged dependencies include React 19, Redux Toolkit, Three.js (via
 `@react-three/fiber` and `@react-three/drei`), the Monaco editor, D3, and
 i18next for the frontend's 41 locales.
 
@@ -97,8 +102,8 @@ Build and deploy workflows live in `.github/workflows/`:
 
 ## Versioning
 
-Both halves report the same version, for example `v2.0.0-alpha.25` in
-`freemocap/__init__.py` (backend) and `2.0.0-alpha.25` in
+Both halves report the same version, for example `v2.0.0-alpha.26` in
+`freemocap/__init__.py` (backend) and `2.0.0-alpha.26` in
 `freemocap-ui/package.json` (frontend). There is one canonical version
 string, `current_version` under `[tool.bumpver]` in `pyproject.toml`, and a
 bump (for example `uv run poe bump-alpha`) rewrites the Python and Electron version
