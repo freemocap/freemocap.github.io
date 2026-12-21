@@ -3,6 +3,8 @@ title: Fix an installation problem
 type: how-to
 provenance: ai-generated
 history:
+  - date: "2026-12-20"
+    against: "freemocap#940: added pre-2014 CPU / AVX2 note under stuck-loading section."
   - date: "2026-12-19"
     against: "Unified Discord invite URL to canonical https://discord.gg/SgdnzbHDTG."
   - date: "2026-10-14"
@@ -49,6 +51,8 @@ instead.
 
 FreeMoCap starts its processing engine in the background when it opens, and the first launch can
 take a minute or two. If it never finishes, quit FreeMoCap completely and open it again.
+
+If it stays stuck on "Websocket connecting..." on an older computer (pre-2014 CPU without AVX2 instructions, such as older Intel Core 2 / Ivy Bridge or early AMD chips), the background Python engine may exit immediately on startup (`freemocap#940`). Check your latest log file or ask on Discord with your CPU model.
 
 ## Processing is very slow
 

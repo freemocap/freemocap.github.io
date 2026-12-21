@@ -3,169 +3,68 @@ title: Backend architecture
 type: explanation
 sidebar_position: 7
 provenance: ai-generated
-inFlux: "backend architecture section for FreeMoCap core is a work in progress for version alpha. It's expected to stabilize by beta."
+inFlux: "Backend architecture section for FreeMoCap core is a work in progress for version alpha. It's expected to stabilize by beta."
 draft: false
 history:
+  - date: "2026-12-20"
+    against: "freemocap paul/qa (v2.0.0-alpha.26): pubsub/pubsub_topics.py (10 topics), backend-websocket-server.mdx (CBOR self-describing messages, no ack gate, no schema handshake), core/tasks/calibration/ (Anipose sole solver; pyceres removed; charuco_board_ops NaN guard), blender-export.mdx (self-contained installed Blender package, Parquet routes). Rewritten and fixed garbled automated-pass text."
   - date: "2026-10-14"
-    against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): pubsub_abcs.py change since alpha.21 is only a shutdown fix (cancel_join_thread on close), which doesn't affect anything this page describes. No changes needed."
+    against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): pubsub_abcs.py shutdown fix."
   - date: "2026-08-26"
-    against: "Re-checked the freemocap v2.0.0-alpha.21 tree directly: pubsub_abcs.py, pubsub_manager.py, pubsub_relay.py, pubsub_topics.py; api/websocket/websocket_server.py and websocket_connect.py; core/tasks/calibration/ (shared/calibration_state.py, shared/calibration_result.py, shared/groundplane_math.py, calibration_task_config.py, posthoc_calibration_task.py, anipose_calibration/run_anipose_calibration.py and helpers/bundle_adjust.py, pyceres_calibration/pyceres_calibration_pipeline.py); core/tasks/triangulation/triangulator.py and helpers/outlier_rejection.py and helpers/default_triangulation_values.py; core/blender/export_to_blender.py and helpers/run_blender_export.py; core/kinematics/segment_lengths.py; core/pipeline/realtime/realtime_aggregator_node.py"
-  - date: "2026-08-24"
-    against: "FreeMoCap-docs/docs/architecture/backend-pubsub.mdx, backend-websocket-server.mdx, backend-calibration.mdx, backend-mocap.mdx, cross-checked against FreeMoCap/pubsub/, FreeMoCap/core/tasks/calibration/, FreeMoCap/core/tasks/triangulation/triangulator.py, and websocket_server.py in the FreeMoCap clone (v2.0.0-alpha.21)"
+    against: "Re-checked freemocap v2.0.0-alpha.21 tree directly."
 ---
 
 <!-- vale Vale.Terms = NO -->
 # Backend architecture
 <!-- vale Vale.Terms = YES -->
 
-[Architecture overview](/build/architecture) covers the FastAPI app, its
-route groups, and the `FreemocapApplication` singleton. This page goes one
-level deeper into the systems that sit underneath that surface: the pub/sub
-bus pipeline nodes use to talk to each other, the websocket server that
-relays their output, calibration, triangulation, and the Blender export
-step. Node topology itself (how camera and video nodes fit into a pipeline)
-is covered in [Follow one recording end to end](/build/pipeline); this page
-assumes that context.
+[Architecture overview](/build/architecture) covers the FastAPI app and `FreemocapApplication`. This page covers the backend subsystems underneath: the per-pipeline pub/sub bus, the CBOR WebSocket relay, calibration, triangulation, and Blender export. For node execution flow, see [Follow one recording end to end](/build/pipeline).
 
-## Pub/sub: how pipeline nodes talk to each other
+## Pub/sub message bus (`freemocap/pubsub/`)
 
-Pipeline nodes run in separate `multiprocessing` child processes and need to
-communicate without coupling their lifetimes together. Camera nodes send
-observations to the aggregator, the aggregator asks for the next frame,
-config changes need to reach every worker. `freemocap/pubsub/` (
-`pubsub_abcs.py`, `pubsub_manager.py`, `pubsub_relay.py`, `pubsub_topics.py`)
-implements a small topic-based message bus for this, one instance per
-pipeline, not global.
+Each pipeline owns an isolated `PubSubTopicManager` and non-daemon `PubSubRelay` thread in the main process (never global, and never pickled into child processes; workers receive bare `multiprocessing.Queue` handles).
 
-Each topic owns one publication `multiprocessing.Queue` that producers write
-to, plus one subscription `multiprocessing.Queue` per subscriber. A
-background `PubSubRelay` thread (created once per pipeline, not per topic)
-polls every topic's publication queue and fans messages out to subscribers.
-If a subscriber's queue is full, the relay evicts the oldest message rather
-than blocking, so a slow subscriber sees the latest data instead of falling
-further and further behind on stale data. Bare `Queue` handles, not the
-manager object itself, are what gets passed into child processes as keyword
-arguments, since the manager holds non-picklable state and only needs to
-exist in the main process.
+- Each topic owns one publication queue (default `maxsize=100`; `VideoNodeOutputTopic` is unbounded at `0`) and one subscription queue per subscriber.
+- On `queue.Full`, the relay evicts the oldest message so slow subscribers read fresh data instead of stalling.
+- Ten typed topics are defined in `pubsub_topics.py`: `ProcessFrameNumberTopic`, `PipelineConfigUpdateTopic`, `CalibrationUpdateResultTopic`, `CameraNodeOutputTopic`, `SkeletonInferenceResultTopic`, `VideoNodeOutputTopic`, `AggregationNodeOutputTopic`, `PipelineTimingTopic`, `CalibrationRecordingStateTopic`, and `SkeletonFitterResetTopic`.
+- On shutdown, `drain()` flushes pending messages before stopping the relay, and queue teardown cancels feeder-thread joins so workers exit cleanly.
 
-Message types are plain dataclasses (`ProcessFrameNumberMessage`,
-`CameraNodeOutputMessage`, `SkeletonInferenceResultMessage`,
-`AggregationNodeOutputMessage`, and others), each carrying exactly the fields
-its consumers need. If a relay thread hits a fatal, unrecoverable error, it
-sets the shared `global_kill_flag`, the same nuclear option a crashing camera
-node can trigger, since a broken message bus means nothing downstream can be
-trusted either.
+## WebSocket server (`/websocket/connect`)
 
-## The websocket server
+Every server-to-client WebSocket message is a complete binary **CBOR** document carrying `kind` and `version` (currently `0`):
 
-A single endpoint, `ws://localhost:53117/websocket/connect`, is the only path
-data takes from backend to frontend once a client is connected. On connect,
-`websocket_connect.py` launches four concurrent `asyncio` tasks on the same
-connection:
+| Kind | Payload |
+| --- | --- |
+| `frame` | Self-describing frame with coordinate convention, cameras, ordered model definitions, model instances, tracker observations, image bytes, and optional diagnostics |
+| `log` | Log record drained from the shared `skellylogs` queue |
+| `framerate` | Backend/frontend camera-group timing report |
+| `app_state` | Server PID, active camera groups, and realtime pipeline state |
+| `progress` | `TaskRegistry` snapshot (task statuses, server identity, monotonic revision) |
 
-- **The frame relay** is the main data path. Each tick it drains posthoc
-  progress messages unconditionally (small, time-sensitive), then checks
-  whether the frontend has acknowledged the last frame it was sent; if not,
-  it waits rather than piling up more frames the frontend hasn't caught up
-  on yet (unless outstanding acknowledgments reach 300, at which point the
-  counter resets and sending resumes so a stalled frontend can't freeze the
-  pipeline indefinitely). Once clear, it blocks on the realtime pipeline's
-  result-ready signal (up to half a second), then sends the next payload:
-  jSON metadata plus binary image bytes, and optionally a binary keypoints
-  block.
-- **The log relay** drains the shared `skellylogs` websocket queue that every
-  child process feeds into, so backend logs show up in the frontend's log
-  terminal, and tolerates `EOFError`/`OSError` from a child process dying
-  mid-write rather than taking the whole relay down with it.
-- **The client message handler** processes incoming frontend messages: frame
-  acknowledgments (the other half of the backpressure protocol), overlay
-  sizing hints, and a ping/pong heartbeat.
-- **The app-state sender** pushes the app-state snapshot immediately
-  on connect and again whenever it changes (re-checked once a second),
-  carrying the server PID alongside it; the frontend treats this message as
-  the single source of truth for observed state.
+Key transport properties (see [WebSocket API](/reference/websocket-api)):
+- **No schema handshake:** each `frame` carries its own model definitions and convention so any client can decode from its first frame.
+- **Newest-frame-wins preview:** the frame relay favors the latest available frame; slow consumers may miss preview frames. Client JSON feedback (`frameNumber`, `displayImageSizes`) provides display hints and diagnostics rather than an acknowledgment gate pacing the backend.
+- **Independent task lifetime:** closing a WebSocket connection never cancels a running pipeline or posthoc task; cancellation is always an explicit HTTP command.
 
-The exact message catalog, both directions, is documented in
-[websocket API](/reference/websocket-api); this page is about the
-implementation shape, not the wire format. One implementation detail worth
-knowing if you're debugging serialization: outgoing JSON goes through
-`msgspec.json.Encoder` with a custom hook that knows how to flatten Pydantic
-models, dataclasses, and NumPy scalars/arrays, so most Python objects can be
-handed to it directly rather than pre-serialized by callers. A send lock
-guards the single websocket connection, since all four tasks can produce
-outgoing messages concurrently.
+## Calibration (`core/tasks/calibration/`)
 
-On connect, the server also sends every active tracker's schema (point names
-and connections) once, before any frame relay begins, so the frontend never
-needs to hardcode a tracker's layout. See
-[Follow one recording end to end](/build/pipeline) for where that schema
-comes from.
+Calibration estimates per-camera pinhole intrinsics (`fx`, `fy`, `cx`, `cy`, radial/tangential distortion) and extrinsics (Rodrigues rotation, translation, world pose) from synchronized ChArUco board views detected by SkellyTracker.
 
-## Calibration
+- **Solver (`anipose_calibration/`):** Anipose bundle adjustment (in-repo adaptation of `aniposelib` using SciPy `least_squares`) is the sole calibration solver. `charuco_board/charuco_board_ops.py` filters non-finite corner rows before `cv2.solvePnP` and validates finite pose outputs.
+- **Realtime (`CalibrationStateTracker`):** owned solely by `RealtimeAggregatorNode`. Optimistically loads the latest TOML on startup, polls for file updates roughly once per second, binds each live camera (`exact`, `index`, or `unmatched`), and runs cleanly in 2D-only mode when no matching calibration applies. Ten consecutive triangulation failures invalidate the active calibration.
+- **Groundplane alignment (`groundplane_alignment.py`):** aligns `Z = 0` to the ChArUco board plane and disambiguates the up-vector toward the cameras (assuming cameras sit above the board looking down).
+- **Serialization:** Anipose-compatible TOML copied into the recording folder.
 
-Calibration turns synchronized views of a ChArUco board into a
-`CalibrationResult`: one camera model per camera (intrinsics, extrinsics,
-world pose) plus solver diagnostics (reprojection error, iteration count,
-cost). ChArUco detection itself belongs to SkellyTracker; calibration
-consumes the resulting observations.
+## Triangulation (`core/tasks/triangulation/triangulator.py`)
 
-Two solvers exist side by side under `core/tasks/calibration/`:
-
-- **Anipose** (`anipose_calibration/`, the default) is bundle adjustment via
-  SciPy's `least_squares`, adapted from the
-  [aniposelib](https://github.com/lambdaloop/aniposelib) library into
-  FreeMoCap's own pipeline: loading from TOML, hot-reloading, and handling
-  partial detections and varying camera counts, which aniposelib's original
-  notebook-oriented design didn't need to.
-- **PyCeres** (`pyceres_calibration/`) is a Google Ceres-based bundle
-  adjustment, developed as an alternative backend (it requires the optional
-  `pyceres` package). Both solver directories contain real, substantial
-  implementations (cost functions, initialization, postprocessing, on the
-  order of several hundred lines each), not stubs.
-
-Calibration runs in two different contexts with different lifecycles. In
-realtime sessions, a `CalibrationStateTracker` loads the most recent
-calibration TOML on creation and checks for file changes roughly once a
-second, so recalibrating doesn't require restarting a live session. In
-posthoc calibration, which runs as a one-shot pipeline, video nodes detect
-ChArUco corners per frame and the aggregator collects them and runs the
-configured solver.
-
-After solving, the world coordinate system can be aligned so the ChArUco
-board defines the ground plane (optional, and off by default in the posthoc
-calibration config), with the up-vector disambiguated to point toward the
-cameras (they're assumed to sit preceding the board, looking down).
-`CalibrationResult` serializes to an Anipose-compatible TOML, which is what
-gets copied into each recording folder and what both downstream triangulation
-and the Blender export step read back.
-
-## The triangulator
-
-`Triangulator` (`core/tasks/triangulation/triangulator.py`, 579 lines) is a
-standalone Direct Linear Transform implementation with no dependency on
-Anipose. Given a `CalibrationResult`, it precomputes each camera's extrinsics
-and distortion coefficients once, then per frame: undistorts the 2D
-observations, triangulates via DLT from two or more views, and rejects
-outliers using a subset-ensemble method that tries different combinations of
-camera subsets, blends their results with exponential weights, and falls back
-to the all-camera estimate when no subset improves on the default
-reprojection error. The common all-cameras-visible case is vectorized over
-points rather than looped (points with partial camera coverage fall back to a
-per-point path), and it accepts single frames, batched multi-frame arrays, or
-per-camera dicts keyed by camera name.
+`Triangulator` is a standalone vectorized Direct Linear Transform (DLT) solver with no runtime Anipose dependency. It precomputes camera matrices and distortion coefficients from `CalibrationResult`, undistorts 2D observations, triangulates 3D coordinates from 2+ views, and rejects high-reprojection-error outliers using a batched subset-ensemble SVD pass.
 
 ## Blender export
 
-Triggered automatically after mocap processing (MediaPipe recordings only;
-exports for other detector outputs are skipped with a warning), or manually
-over REST. The backend runs Blender itself in `--background` mode
-(`--python run_blender_export.py`), injecting the FreeMoCap virtualenv's
-`site-packages` onto Blender's `sys.path` so the
-`freemocap_blender_addon` package is importable without being installed into
-Blender's own addon directory. It waits for the subprocess, confirms the
-resulting `.blend` file exists and is non-empty, and can optionally reopen it
-in the Blender GUI afterward. See [SkellyBlender](/skellyblender/) for what
-that subprocess actually does once it starts, including the input files it
-expects and the export formats it supports.
+Triggered manually via `POST /freemocap/recordings/{recording_id}/exports` (or `/freemocap/blender/export`) or automatically after posthoc processing:
+
+- Runs Blender in `--background` mode using a **self-contained FreeMoCap package installed inside that Blender runtime** (core never injects its own Python `sys.path` or downloads packages during export).
+- Reads `<recording>_data.parquet` (`parquet_segments` or `parquet_constraints`) regardless of which tracker produced the mapped standard human model; legacy `.npy` routes remain supported.
+- Verifies a non-empty `.blend` output before reporting success or optionally opening Blender. See [SkellyBlender](/skellyblender/).
 
 [← Architecture overview](/build/architecture)

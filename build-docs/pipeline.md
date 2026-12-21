@@ -6,169 +6,81 @@ provenance: ai-generated
 inFlux: "Pipeline walkthrough section for FreeMoCap core is a work in progress for version alpha. It's expected to stabilize by beta."
 draft: false
 history:
+  - date: "2026-12-20"
+    against: "freemocap paul/qa (v2.0.0-alpha.26): core/pipeline/inference_service.py (shared InferenceService thread), core/pipeline/realtime/ (TemporalPipeline, reconstruct_skeleton, CharucoRecorderNode), core/pipeline/dataflow/application_pipeline.py + posthoc/mocap_pipeline.py (typed dataflow graph, saved-stage restarts, Parquet primary store, TaskRegistry, RecordingAccess), core/tracking/tracker_factory.py (RTMW, MediaPipe, ChArUco, DLC), backend-websocket-server.mdx (self-describing CBOR frames, no schema handshake). Rewritten and fixed garbled automated-pass text."
   - date: "2026-10-14"
-    against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): tracker_factory.py builders unchanged in name and session type; MediaPipe now runs hands as wrist-cropped child stages and face as a child stage (#889, #898), merged back by merge_mediapipe_hand_face_children(). Updated that table row. realtime_aggregator_node.py and realtime_skeleton_inference_node.py changes were small; the rest not re-checked."
+    against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): MediaPipe child stages."
   - date: "2026-08-26"
-    against: "re-checked every concrete claim against freemocap source at v2.0.0-alpha.21: core/pipeline/abcs/*.py, core/pipeline/realtime/*.py (incl. exact line counts), core/pipeline/posthoc/*.py, core/tracking/tracker_factory.py and tracker_definitions.py, core/tasks/mocap/posthoc_mocap_task.py, realtime_filtering/*, rigid_body/skeleton_rigidifier.py and online_segment_lengths.py, api/websocket/websocket_server.py and tracker_schema_message.py"
-  - date: "2026-08-24"
-    against: "FreeMoCap-docs/docs/architecture/backend-pipeline-architecture.mdx and tracking-integration.mdx, cross-checked against FreeMoCap/core/pipeline/realtime/*.py and FreeMoCap/core/tracking/tracker_factory.py in the FreeMoCap clone (v2.0.0-alpha.21)"
+    against: "re-checked against freemocap source at v2.0.0-alpha.21."
+draft: false
 ---
 
 # Follow one recording end to end
 
-[Architecture overview](/build/architecture) introduced pipelines as graphs of
-worker processes connected by the pub/sub system. This page walks through what
-actually happens to a frame, from camera to frontend (realtime) or from video
-file to disk (posthoc).
+FreeMoCap runs two complementary pipeline architectures backed by one shared `InferenceService` (`core/pipeline/inference_service.py`):
+- **Realtime:** low-latency live preview from SkellyCam ring buffers (`CaptureGroup`), dropping stale frames when behind.
+- **Posthoc:** full-frame offline calibration and motion capture from synchronized videos or saved Parquet stages.
 
-Both pipeline types share the same abstract base classes in
-`core/pipeline/abcs/`: every node extends `BaseNode` (process lifecycle,
-a `shutdown_self_flag`, and a check against the global shutdown flag), and every
-pipeline carries a `PipelineIPC` with a `pipeline_id`, a `pipeline_shutdown_flag`,
-and a reference to the shared `global_kill_flag`. A node's `should_continue`
-property checks all three at once, so a node stops if its own pipeline shuts
-down, the whole app shuts down, or the main process dies. Two shutdown paths
-exist: `shutdown_pipeline()` stops one pipeline, `kill_everything()` sets the
-global flag too, used when a camera node crashes in a way that makes further
-output untrustworthy.
+All worker nodes extend `BaseNode` and share `PipelineIPC` (`core/pipeline/abcs/`), polling `ipc.should_continue` against the pipeline shutdown flag, `global_kill_flag`, and main-process heartbeat.
 
-## Low latency: the realtime pipeline
+## Shared `InferenceService`
+
+A single managed thread (`SharedInference`) owns SkellyTracker's `SharedSessionPool` and model/detector lifetimes. Both realtime and posthoc pipelines register `InferenceClient` handles:
+- Each client keeps at most one in-flight request.
+- Scheduling runs round-robin per mode; after 3 consecutive realtime turns, ready posthoc work gets a turn so offline jobs make steady progress alongside live streaming.
+
+## Realtime pipeline (`core/pipeline/realtime/`)
 
 ```
-CameraGroup (shared memory ring buffers, one per camera)
+CaptureGroup (SkellyCam shared memory ring buffers)
     │
-    ▼
-CameraNodes (one child process per camera)
-    │ reads its ring buffer, runs ChArUco detection on CPU,
-    │ publishes CameraNodeOutputMessage per frame
-    │
-    ▼ (default path)
-RealtimeSkeletonInferenceNode (one centralized GPU worker)
-    │ one OnnxSession, tracker.process_batch() across all cameras
-    │ in a single call, publishes SkeletonInferenceResultMessage
+    ├──► CameraNodes (one worker per camera: ChArUco on CPU; inline skeleton only if centralized=False)
+    ├──► RealtimeSkeletonInferenceNode (default: batched multi-camera inference via InferenceService)
+    ├──► CharucoRecorderNode (buffers live ChArUco frames during calibration capture)
     │
     ▼
 RealtimeAggregatorNode
-    │ triangulates (DLT), filters, publishes AggregationNodeOutputMessage
+    │ 1. Merges per-camera + batched observations (requests frame N+1 optimistically)
+    │ 2. Triangulates via Triangulator (CalibrationStateTracker hot-reloads TOML)
+    │ 3. TemporalPipeline: One Euro smoothing + velocity-decay brief gap fill + velocity point gate
+    │ 4. reconstruct_skeleton(): per-skeleton SkellyForge mapping, streaming scale fit, rigid segments + CoM/XCoM
     │
     ▼
-WebSocket → Frontend
+WebSocket CBOR `frame` stream -> @freemocap/client -> React / Three.js
 ```
 
-By default (`use_centralized_inference=True` on `RealtimePipelineConfig`),
-camera nodes only run ChArUco detection; a single `RealtimeSkeletonInferenceNode`
-does batched skeleton inference for every camera in one ONNX call. This trades
-a small amount of latency for one shared CUDA context instead of one per
-camera. Setting `use_centralized_inference=False` moves skeleton detection
-back into each camera node individually: more GPU memory used, no batching,
-but no dependency on a dedicated inference worker either. Useful for CPU-only
-setups.
+When `use_centralized_inference=True` (default on `RealtimePipelineConfig`), `RealtimeSkeletonInferenceNode` submits all cameras in a single batched `tracker.process_batch()` call and recovers from GPU `MemoryError` by rebuilding the session (up to 3 retries). Default `execution_provider` is `None` (auto-select: `trt -> cuda -> coreml -> cpu`).
 
-Reading the actual files rather than repeating claimed sizes: `camera_node.py`
-is 358 lines, `realtime_skeleton_inference_node.py` is 433, and
-`realtime_aggregator_node.py` is 837, by far the largest of the three since
-it owns triangulation, filtering, and backpressure coordination in one place.
-`websocket_server.py` (not a pipeline node, but where realtime output actually
-reaches the frontend) is 429 lines.
+## Posthoc pipelines (`core/pipeline/posthoc/` and `core/pipeline/dataflow/`)
 
-The aggregator's filtering order, after triangulation:
+`PosthocPipelineManager` coordinates offline jobs with `RecordingAccess` (prevents concurrent writes to the same recording folder) and `TaskRegistry` (retains task progress across WebSocket reconnects and exposes it over `GET /freemocap/tasks` and WebSocket `progress` snapshots).
 
-```
-Raw 3D keypoints (RTMPose names, millimeters)
-    │
-RealtimeKeypointFilter    One Euro smoothing + velocity-decay gap fill
-    │
-RealtimePointGate          rejects points whose velocity implies teleportation
-    │
-RealtimeSkeletonRigidifier  maps to canonical landmarks, estimates bone
-    │                       lengths online (rolling-window median,
-    │                       seeded from anthropometry), enforces them with
-    │                       one closed-form forward pass, body plus both hands
-    │
-Center of mass + XCoM       computed on the rigidified skeleton
-```
+### Posthoc mocap (`MocapPipeline` + typed dataflow graph)
 
-The rigidifier is the realtime counterpart to SkellyForge's posthoc
-`enforce_rigid_bones` step: same idea (bone lengths should be stable over
-time, not re-measured noisily every frame), different implementation, since
-realtime has to do it incrementally, one frame at a time, with no lookahead.
+`core/pipeline/dataflow/application_pipeline.py` executes the staged mocap graph for either fresh videos or saved-stage restarts:
+1. **2D tracking** (SkellyTracker preset via `InferenceService`)
+2. **Triangulation and coordinate alignment** (`Automatic`, `Use calibration`, or `Align to person`, plus optional custom transform)
+3. **Gap filling and filtering** (`skellyforge.core.trajectories.fill_trajectory_gaps`, bounded 100 ms interior bridge without interpolating across blank frames)
+4. **Person scale fitting** (from measured, non-interpolated support)
+5. **Skeleton reconstruction and biomechanics** (SkellyForge rigid segments, joint kinematics, CoM/XCoM)
+6. **Optional connected skeleton fit and exports** (`channels`, `tall_csv`, or `blender`)
 
-This pipeline-internal backpressure (not to be confused with the websocket's
-own frontend-facing backpressure, covered in
-[backend architecture](/build/backend)) means the aggregator requests the next
-frame optimistically, before it finishes processing the current one, so
-camera nodes can work on frame N+1 while the aggregator is still triangulating
-frame N.
+Primary outputs are saved to `<recording>_data.parquet` in the recording root, allowing downstream stage restarts without re-running 2D tracking. See [SkeletonModels and output arrays](/reference/data-arrays).
 
-## Completeness: the posthoc pipeline
+### Posthoc calibration (`CalibrationPipeline`)
 
-```
-VideoGroup (synchronized video files on disk)
-    │
-    ▼
-VideoNodes (one child process per video)
-    │ reads sequentially via OpenCV, runs the configured detector
-    │ (ChArUco, MediaPipe, or RTMPose), publishes VideoNodeOutputMessage
-    │
-    ▼
-PosthocAggregatorNode
-    │ collects every video's observations for calibration or mocap,
-    │ writes output artifacts to disk
-    │
-    ▼
-Files on disk → served over REST for playback
-```
+Runs per-video ChArUco detection (`VideoNode`, guarding against 0-frame or unreadable-codec videos) and passes collected observations to `posthoc_calibration_task.py` for Anipose bundle adjustment and groundplane alignment.
 
-The two pipeline types trade the same thing in opposite directions. The realtime
-pipeline drops frames under load to stay live, while the posthoc pipeline never drops a frame because
-nothing is live and the video already happened. Calibration and mocap are both
-posthoc tasks that share this machinery; they differ only in which task
-function the aggregator runs and what it writes out.
+## SkellyTracker integration (`core/tracking/tracker_factory.py`)
 
-The posthoc mocap task specifically (`run_posthoc_mocap_aggregator_task`) collects
-each camera's per-frame observations into an `ObservationBuffer`, resolves
-which calibration file to use (an explicit path if given, otherwise the most
-recent successful calibration, copied into the recording folder), triangulates
-into `output_data/`, writes `tracker_schema.json` from
-`RTMPOSE_WHOLEBODY_DEFINITION`, and optionally kicks off Blender export. See
-[SkeletonModels and output arrays](/reference/data-arrays) for what actually
-ends up in those output files, and [Calibration](/build/backend) for how the
-calibration file itself gets produced.
+FreeMoCap delegates 2D detection to SkellyTracker through `tracker_factory.py`, serialized by an in-process ONNX build lock alongside SkellyTracker's cross-process `FileLock` on model cache downloads:
 
-## Where pose estimation actually happens
+- `tracker_config_for_settings()` translates app settings (`rtmpose` / RTMW, `mediapipe`, `dlc`) into a `TrackerConfig`.
+- `tracker_session_requests()` declares required `SessionRequest`s for `InferenceService` (validating that DeepLabCut uses an explicit `cpu` or `cuda` FP32 provider).
+- `build_configured_tracker()`, `build_charuco_tracker()`, `build_skeleton_onnx_session()`, `build_skeleton_tracker()`, and `build_mediapipe_tracker()` construct owned sessions and trackers with rollback on error.
 
-Neither pipeline implements pose estimation itself. Both build and drive a
-SkellyTracker `Tracker` through one shared module,
-`core/tracking/tracker_factory.py`, so that detector registration, config
-construction, and session creation only happen in one place:
+## Self-describing model metadata on the wire
 
-| Builder | Session | Produces |
-|---|---|---|
-| `build_charuco_tracker(board_def)` | `CpuSession` | ChArUco board detector, used for calibration markers |
-| `build_skeleton_onnx_session(...)` | `OnnxSession` | Shared RTMPose/YOLOX session, batch size = min(camera count, `max_batch_size`) |
-| `build_skeleton_tracker(...)` | (the session preceding) | Body-pose tracker: YOLOX crop into RTMPose |
-| `build_mediapipe_tracker(...)` | `MediaPipeSession` | MediaPipe body tracker, with each hand run as a child stage on a wrist crop (cropped from the body stage's own wrist, index and pinky points) and face as a child stage; `merge_mediapipe_hand_face_children()` folds the children back into the flat body ordering downstream code expects |
-
-Per frame, the pipeline calls `tracker.process_image(...)` (one camera) or
-`tracker.process_batch(...)` (all cameras in one GPU call) and gets back an
-`Observation` plus updated `TrackerState`. Everything past that point (
-triangulation, filtering, rigidifying, export) is FreeMoCap's own code;
-detector implementations, ONNX/CoreML session management, and the batched
-inference call itself belong to SkellyTracker. See
-[SkellyTracker](/skellytracker/) for that side of the boundary.
-
-## Tracker schemas reach the frontend without hardcoding
-
-So the frontend can draw skeleton connections without a hardcoded topology
-per tracker, the backend sends a `TrackerSchemasMessage` on websocket connect:
-every active tracker's `TrackerDefinition` (from
-`core/tracking/tracker_definitions.py`, for example
-`RTMPOSE_WHOLEBODY_DEFINITION`), each carrying its ordered point names and
-connections. See [keypoint names and indices by model](/reference/skeleton-models)
-for the actual point sets these definitions carry, including a real ordering
-mismatch found there in RTMPose output arrays that this schema handshake does
-not have (the handshake describes the frontend-facing point order correctly;
-the output-file column order is a separate system that currently disagrees
-with it for RTMPose).
+Live WebSocket `frame` messages are self-describing CBOR documents carrying the active coordinate convention, camera poses, ordered `ModelDefinition`s, model instances, and observations. No separate connect-time schema handshake is required; any newly connected client can render keypoints and skeleton topology from its first frame. See [keypoint names and indices by model](/reference/skeleton-models).
 
 [← Architecture overview](/build/architecture)

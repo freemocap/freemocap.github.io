@@ -5,6 +5,8 @@ sidebar_position: 11
 provenance: ai-generated
 draft: false
 history:
+  - date: "2026-12-20"
+    against: "freemocap paul/qa + skellycam#152: added Camera backend switcher (Python / OpenCV vs Rust / OpenPNP) and macOS non-MJPG webcam note."
   - date: "2026-10-14"
     against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): CameraSettingsModal.tsx (Rotate, Resolution, Exposure; no framerate, focus or white balance controls), SettingsModal.tsx and menu-builder.ts (File > Settings, Include virtual cameras when detecting devices; alpha.24 release notes), skellycam opencv_apply_config.py (Linux forced auto-exposure). Rewritten; fixed garbled text from an earlier automated style pass. Camera table carried over, not re-tested."
   - date: "2026-08-25"
@@ -32,6 +34,10 @@ Most USB webcams work. These are commonly used:
 
 FreeMoCap doesn't look for virtual cameras (like OBS Virtual Camera) by default. To use one, turn on
 **Include virtual cameras when detecting devices** under **File > Settings > Cameras**.
+
+## Camera backend (Python / OpenCV vs Rust / OpenPNP)
+
+When cameras are disconnected, the Streaming sidebar lets you choose between **Python / OpenCV** and **Rust / OpenPNP**. On macOS, some USB webcams only expose uncompressed formats (`yuvs` or `420v`) instead of `MJPG`; if a camera fails to stream on the Rust backend on an older alpha build, switch to **Python / OpenCV**.
 
 ## USB bandwidth
 

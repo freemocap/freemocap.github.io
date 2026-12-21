@@ -5,6 +5,8 @@ sidebar_position: 12
 provenance: ai-generated
 draft: false
 history:
+  - date: "2026-12-20"
+    against: "freemocap paul/qa (v2.0.0-alpha.26): added saved-stage reprocessing note and zero-frame/codec troubleshooting (#942)."
   - date: "2026-10-14"
     against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): ImportVideosModal.tsx (Choose Video Files, Recording name, Synchronize videos on import with Audio or Brightness flash, ffmpeg requirement), check_ffmpeg.py (ffmpeg found on PATH, not bundled), ProcessMocapPanel.tsx and mocap-setup-modal.tsx (Continue to Mocap Setup, Processing Directory, Calibration, Detector, Blender, Post Processing, Process Mocap), mocap-processing-directory.tsx (re-check button), recording_framerate.py (imported videos lack timestamps). Rewritten; fixed garbled text from an earlier automated style pass; the old calibration-folder bug note dropped because calibration import now picks video files."
   - date: "2026-08-25"
@@ -58,15 +60,16 @@ install it and restart FreeMoCap.
 For imported videos, also set the **Sampling Rate** under **Post Processing** to your videos' frame
 rate. See [filter and fill your data](/tutorials/post-processing).
 
-Results are saved in the recording's folder. See
+Results are saved in the recording's folder (`<recording>_data.parquet` plus any requested exports). See
 [find and read your output](/tutorials/find-your-data).
 
-Processing again replaces the earlier results. Copy anything you want to keep first.
+You can also reprocess a completed recording starting from a later stage (such as triangulation, filtering, scale fitting, or skeleton reconstruction) under **Processing stages** without re-running 2D tracking. Choose a new run slot or back up the folder before overwriting a run you want to keep.
 
 ## Troubleshooting
 
 - **"Frame counts differ":** the videos aren't in sync, or a video from another session is in the
   folder. Remove stray videos, or synchronize on import.
+- **Zero frames decoded or unreadable video codec:** some hardware-encoded formats (such as AV1 on systems without a matching decoder) cannot be read by OpenCV. Transcode the input videos to H.264 `.mp4` and import again.
 - **Calibration or camera error:** the calibration was made with different cameras. Use one made
   with the same cameras.
 - **The 3D skeleton looks distorted:** check the annotated videos. If the 2D tracking looks right
