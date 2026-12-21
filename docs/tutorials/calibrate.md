@@ -4,6 +4,8 @@ type: tutorial
 provenance: ai-generated
 reviewed: 2026-08-19
 history:
+  - date: "2026-12-21"
+    against: "Added link to shop.freemocap.org for pre-made 18\"x24\" ChArUco board."
   - date: "2026-12-17"
     against: "Removed 7x5 board download, removed parenthetical square-count explanation, and updated board label to 5\" x 3\"."
   - date: "2026-10-14"
@@ -46,7 +48,8 @@ Download and print the **5" x 3"** ChArUco board:
 <!-- vale Google.Colons = YES -->
 
 Print it and glue or tape it to something stiff, like cardboard. The board must stay flat. For a
-large space, print it bigger, for example as a poster.
+large space, print it bigger, for example as a poster. We also offer a pre-made 18"x24" ChArUco
+board on [our shop](https://shop.freemocap.org).
 
 Then **measure one black square in millimeters**. FreeMoCap needs the exact size to get your
 measurements right.
