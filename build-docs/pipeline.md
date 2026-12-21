@@ -12,7 +12,6 @@ history:
     against: "freemocap main at v2.0.0-alpha.25 (75c8acc2): MediaPipe child stages."
   - date: "2026-08-26"
     against: "re-checked against freemocap source at v2.0.0-alpha.21."
-draft: false
 ---
 
 # Follow one recording end to end
