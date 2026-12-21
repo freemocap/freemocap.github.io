@@ -4,6 +4,8 @@ type: how-to
 provenance: human-checked
 inFlux: "Testing section for FreeMoCap core is a work in progress for version alpha. It's expected to stabilize by beta."
 history:
+  - date: "2026-12-21"
+    against: "Linked to the new QA methodology page (/build/qa-methodology) documenting Quality Assurance with Remediation (QA+R) and standardized testing methods."
   - date: "2026-12-19"
     against: "freemocap development/paul/qa (32b2bb96): updated testing guide for automated backend/frontend/dataset/hardware suites (poe lint, poe tc-check, poe test-calibration, poe test-contracts, npm test, test:styles, test:standard, test:harness, datasets, hardware_validation, benchmark-playback.mjs), updated button label to Open Mocap Processing, and updated Blender export coverage (parquet_segments works with RTMPose and MediaPipe, verified on macOS arm64 Blender 5.2.2)."
   - date: "2026-08-26"
@@ -67,3 +69,5 @@ npm run test:harness
 ```
 
 For live physical camera hardware checks and playback performance benchmarks, see `TESTING.md` at the root of the FreeMoCap repository (`freemocap.tools.hardware_validation` and `tools/benchmark-playback.mjs`).
+
+For FreeMoCap's structured stabilization workflow (Quality Assurance with Remediation (QA+R), Google ACC, Whittaker Exploratory Testing Tours, and Bach SFDIPOT), see [QA methodology](/build/qa-methodology).
